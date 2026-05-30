@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大模型推理设备天梯图 · LLM Inference Hardware Tier List</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#2d3340;
+    --text:#e6edf3; --muted:#9aa7b4; --accent:#58a6ff; --accent2:#3fb950;
+    --warn:#d29922; --bad:#f85149;
+    --t-s:#ff5d5d; --t-a:#ff9f40; --t-b:#ffd23f; --t-c:#7ee787; --t-d:#58a6ff; --t-e:#a371f7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",Helvetica,Arial,sans-serif;line-height:1.55;font-size:15px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  header{padding:28px 20px 14px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#10202f,#0d1117)}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 18px}
+  h1{margin:0 0 6px;font-size:26px;letter-spacing:.5px}
+  h1 .en{color:var(--muted);font-weight:400;font-size:16px}
+  .sub{color:var(--muted);font-size:13.5px;max-width:880px}
+  .updated{color:var(--muted);font-size:12.5px;margin-top:6px}
+  section{padding:22px 0}
+  h2{font-size:19px;border-left:4px solid var(--accent);padding-left:10px;margin:8px 0 14px}
+  h3{font-size:16px;color:var(--accent2);margin:18px 0 8px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+  .note{background:var(--panel2);border:1px solid var(--border);border-left:3px solid var(--warn);border-radius:6px;padding:10px 14px;font-size:13px;color:var(--muted);margin:10px 0}
+  .note b{color:var(--text)}
+
+  /* controls */
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+  .controls input[type=text]{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:14px;min-width:220px}
+  .chip{background:var(--panel2);border:1px solid var(--border);color:var(--muted);padding:6px 11px;border-radius:20px;cursor:pointer;font-size:12.5px;user-select:none;transition:.12s}
+  .chip:hover{border-color:var(--accent)}
+  .chip.active{background:var(--accent);color:#04121f;border-color:var(--accent);font-weight:600}
+
+  /* table */
+  .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:920px}
+  thead th{background:#11161d;position:sticky;top:0;text-align:right;padding:10px 12px;border-bottom:2px solid var(--border);cursor:pointer;white-space:nowrap;font-weight:600;color:var(--muted)}
+  thead th.l{text-align:left}
+  thead th:hover{color:var(--text)}
+  thead th .arr{opacity:.4;font-size:10px}
+  tbody td{padding:8px 12px;border-bottom:1px solid #20262f;text-align:right;white-space:nowrap}
+  tbody td.l{text-align:left;white-space:normal}
+  tbody tr:hover{background:#1a212c}
+  .dev{font-weight:600;color:var(--text)}
+  .tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:10px;background:var(--panel2);border:1px solid var(--border);color:var(--muted);margin-left:2px}
+  .bwbar{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));display:inline-block;vertical-align:middle;margin-left:8px}
+  .est{color:var(--warn)}
+  .dash{color:#555}
+
+  /* tier badges */
+  .tier{display:inline-block;width:20px;text-align:center;font-weight:800;border-radius:5px;padding:1px 0;color:#04121f}
+  .S{background:var(--t-s)}.A{background:var(--t-a)}.B{background:var(--t-b)}.C{background:var(--t-c)}.D{background:var(--t-d)}.E{background:var(--t-e)}
+
+  /* calculator */
+  .calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .calc label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px}
+  .calc select,.calc input{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:8px;font-size:14px}
+  .result{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .metric{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:14px}
+  .metric .v{font-size:26px;font-weight:800;color:var(--accent2)}
+  .metric .v.warn{color:var(--warn)} .metric .v.bad{color:var(--bad)}
+  .metric .k{font-size:12px;color:var(--muted)}
+  .metric .s{font-size:11.5px;color:var(--muted);margin-top:4px}
+
+  /* ladder */
+  .ladder{display:flex;flex-direction:column;gap:3px}
+  .lrow{display:grid;grid-template-columns:200px 1fr 70px;gap:8px;align-items:center;font-size:12.5px}
+  .lrow .ln{text-align:right;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lrow .lb{height:15px;border-radius:3px;background:linear-gradient(90deg,#1f6feb,#3fb950)}
+  .lrow .lv{color:var(--text);font-variant-numeric:tabular-nums}
+
+  footer{border-top:1px solid var(--border);padding:24px 0 50px;color:var(--muted);font-size:12.5px}
+  code{background:var(--panel2);padding:1px 6px;border-radius:5px;font-size:12.5px;color:#ffd9a0}
+  .formula{background:#0a0e13;border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:#9ad1ff;overflow-x:auto}
+  details{margin:6px 0}
+  summary{cursor:pointer;color:var(--accent)}
+  @media(max-width:640px){.lrow{grid-template-columns:120px 1fr 56px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>大模型推理设备天梯图 <span class="en">· LLM Inference Hardware Tier List</span></h1>
+    <div class="sub">面向大模型推理的算力 / 显存带宽天梯图。<b>解码 (decode) 速度由显存带宽决定</b>，<b>预填充 (prefill) 由算力 (TFLOPS) 决定</b>，<b>能跑多大模型由显存容量决定</b>。覆盖数据中心 GPU、消费级显卡、Apple 芯片、手机 SoC、TPU、华为昇腾、AMD / Intel 加速器与 CPU 平台。</div>
+    <div class="updated">数据整理日期：2026-05-30 · 所有算力均为 <b>dense（非稀疏）</b> 数值，稀疏 / FP4 已单独标注 · 带宽为理论峰值</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2>① 一分钟读懂：怎么用这张表估算推理速度</h2>
+  <div class="card">
+    <p style="margin-top:0">大模型推理分两个阶段，瓶颈完全不同：</p>
+    <h3>解码 / 逐字生成（Decode）→ 受<u>显存带宽</u>限制</h3>
+    <p>每生成 1 个 token，需要把<b>整个模型权重</b>从显存读一遍。所以理论上限：</p>
+    <div class="formula">最大生成速度 (tok/s) ≈ 显存带宽(GB/s) ÷ 模型占用(GB)</div>
+    <p style="font-size:13.5px;color:var(--muted)">模型占用 = 参数量 × 每参数字节数（FP16=2，INT8=1，INT4≈0.5）。实际可达约为理论值的 <b>50%–80%</b>（KV cache 读写、attention、kernel 开销等）。<br>
+    例：4-bit 量化的 70B 模型 ≈ 35GB。在 RTX 4090（1008 GB/s）上 ≈ 1008/35 ≈ 28 tok/s 理论上限，实测约 15–22 tok/s。</p>
+    <h3>预填充 / 处理 prompt（Prefill）→ 受<u>算力 TFLOPS</u>限制</h3>
+    <div class="formula">prefill 速度 (tok/s) ≈ 算力(FLOP/s) ÷ (2 × 参数量)</div>
+    <p style="font-size:13.5px;color:var(--muted)">prefill 把整段 prompt 当作大矩阵乘并行处理，算术强度高，受算力（FP16/FP8 TFLOPS）约束；大 batch 推理也会从带宽受限转向算力受限。</p>
+    <div class="note">⚠️ <b>关于精度列</b>：本表 TFLOPS/TOPS 一律为 dense（无结构化稀疏）。厂商宣传常用「稀疏」或「FP4」翻倍数字——已分列或标注。带宽为理论峰值，CPU/统一内存实测 STREAM 通常为峰值的 65%–85%。</div>
+  </div>
+</section>
+
+<section>
+  <h2>② 交互式推理速度计算器</h2>
+  <div class="card">
+    <div class="calc">
+      <div><label>选择设备（按带宽排序）</label><select id="cDev"></select></div>
+      <div><label>模型参数量 (B, 十亿)</label><input id="cParams" type="number" value="70" min="0.1" step="1"></div>
+      <div><label>量化精度</label><select id="cQuant">
+        <option value="2">FP16 / BF16 (2 B/参数)</option>
+        <option value="1">INT8 / FP8 (1 B/参数)</option>
+        <option value="0.5" selected>INT4 / Q4 (0.5 B/参数)</option>
+        <option value="0.375">Q3 (≈0.375 B/参数)</option>
+      </select></div>
+      <div><label>效率系数（实测/理论）</label><input id="cEff" type="number" value="0.7" min="0.1" max="1" step="0.05"></div>
+    </div>
+    <div class="result" id="cResult"></div>
+    <div class="note" id="cFit" style="margin-bottom:0"></div>
+  </div>
+</section>
+
+<section>
+  <h2>③ 显存带宽天梯（Decode 速度的直接代理指标）</h2>
+  <div class="controls" id="ladderCtrl"></div>
+  <div class="card"><div class="ladder" id="ladder"></div></div>
+</section>
+
+<section>
+  <h2>④ 全设备明细表</h2>
+  <div class="controls" id="filters"></div>
+  <div class="controls"><input type="text" id="search" placeholder="搜索设备名… (如 4090 / M4 / 8 Elite / 910C)"></div>
+  <div class="tablewrap">
+    <table id="tbl">
+      <thead><tr>
+        <th class="l" data-k="name">设备 <span class="arr">↕</span></th>
+        <th class="l" data-k="cat">类别</th>
+        <th data-k="bw">带宽 GB/s <span class="arr">↕</span></th>
+        <th data-k="cap">显存 GB <span class="arr">↕</span></th>
+        <th class="l" data-k="mem">内存类型</th>
+        <th data-k="fp16">FP16 dense TFLOPS <span class="arr">↕</span></th>
+        <th data-k="int8">INT8/FP8 dense TOPS <span class="arr">↕</span></th>
+        <th data-k="year">年份 <span class="arr">↕</span></th>
+        <th class="l">备注</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <div class="note" style="margin-top:12px">「显存 GB」对手机/Mac/APU 指<b>统一内存上限</b>（与系统共享）。「带宽」对手机多为按 LPDDR 代数与位宽<b>推算</b>（标 <span class="est">估算</span>），官方很少公布。</div>
+</section>
+
+<section>
+  <h2>⑤ 方法论与数据校验</h2>
+  <div class="card" style="font-size:13.5px;color:var(--muted)">
+    <p style="margin-top:0"><b>核心指标取舍</b>：对 LLM 推理而言，显存带宽 > 显存容量 > 算力（对单并发解码）。因此天梯主排序用带宽。</p>
+    <ul>
+      <li><b>Dense vs Sparse / FP4</b>：NVIDIA Blackwell、AMD MI355X、RX 9070 XT 等的「天价 PFLOPS」多为稀疏或 FP4。本表给 dense 值。例：B200 FP16 dense=2.25 PFLOPS，FP8 dense=4.5 PFLOPS，宣传「20 PFLOPS」是稀疏 FP4。</li>
+      <li><b>FP16 累加差异</b>：GeForce 卡 FP16(FP32 累加) 速率是 FP16(FP16 累加) 的一半，本表取保守的 FP32 累加值。</li>
+      <li><b>无原生 FP8</b>：A100/V100/Ampere 消费卡/RDNA2/3 无原生 FP8，最低精度为 INT8（V100 连 INT8 张量都没有）。</li>
+      <li><b>手机带宽</b>：多数厂商不公布，按 <code>位宽÷8 × 数据率</code> 推算并标「估算」。</li>
+      <li><b>统一内存</b>：Apple / Strix Halo / Jetson / DGX Spark 带宽是全系统共享，CPU/GPU 争用，实际可用低于峰值。</li>
+    </ul>
+    <p>所有数字交叉核对厂商 datasheet、TechPowerUp、Wikipedia 规格表与权威评测。仍以 dense / 理论峰值为准，实际推理速度受框架、量化、KV cache、batch 影响。详见各分区来源链接。</p>
+  </div>
+  <details>
+    <summary>主要数据来源 (Sources)</summary>
+    <div style="font-size:12.5px;color:var(--muted);columns:2;column-gap:24px;margin-top:10px">
+      <p>• NVIDIA H100/H200/A100/Blackwell datasheets — nvidia.com/data-center</p>
+      <p>• NVIDIA Blackwell Ultra blog — developer.nvidia.com</p>
+      <p>• AMD Instinct MI300/MI325/MI355 datasheets — amd.com</p>
+      <p>• AMD Ryzen AI Max+ 395 — amd.com</p>
+      <p>• Intel Gaudi 3 white paper — cdrdv2-public.intel.com</p>
+      <p>• Intel Xeon Max / Granite Rapids — intel.com, nextplatform.com</p>
+      <p>• Apple Newsroom M1–M5 — apple.com/newsroom</p>
+      <p>• Apple Mac Studio 2025 specs — support.apple.com</p>
+      <p>• TechPowerUp GPU database — techpowerup.com</p>
+      <p>• Wikipedia GPU/SoC spec tables</p>
+      <p>• Google Cloud TPU docs — cloud.google.com/tpu</p>
+      <p>• Qualcomm / Samsung / Google / Huawei spec sheets · GSMArena · AnandTech</p>
+      <p>• Chips and Cheese (Strix Halo / Turin 实测)</p>
+    </div>
+  </details>
+</section>
+
+<footer>
+  <div>大模型推理设备天梯图 · 数据日期 2026-05-30 · 算力均为 dense，带宽为理论峰值 · 仅供量级估算，非精确基准。</div>
+  <div style="margin-top:6px">指标定义：带宽=显存/内存峰值带宽 (GB/s)；显存=容量/统一内存上限 (GB)；FP16/INT8=dense 张量算力。</div>
+</footer>
+
+</div>
+
+<script>
+/* ===== DEVICE DATA =====
+   bw: GB/s (theoretical peak). cap: GB (number; unified-memory max for mobile/Mac/APU).
+   fp16: dense FP16/BF16 TFLOPS. int8: dense INT8 or FP8 TOPS. est:true => bandwidth estimated.
+*/
+const DEVICES = [
+/* ---------- NVIDIA Data Center ---------- */
+{name:"NVIDIA B300 / GB300 (per GPU)",cat:"NVIDIA DC",mem:"HBM3e",bw:8000,cap:288,fp16:2500,int8:5000,year:2025,note:"Blackwell Ultra；FP4 dense 15 PFLOPS（宣传值）。FP16 dense 未官方确认"},
+{name:"NVIDIA GB200 (per B200 GPU)",cat:"NVIDIA DC",mem:"HBM3e",bw:8000,cap:192,fp16:2500,int8:5000,year:2025,note:"FP8 dense 5 PFLOPS；FP4 dense 10 PFLOPS"},
+{name:"NVIDIA B200",cat:"NVIDIA DC",mem:"HBM3e",bw:8000,cap:192,fp16:2250,int8:4500,year:2025,note:"FP8 dense 4.5 PFLOPS；宣传20PFLOPS=稀疏FP4"},
+{name:"NVIDIA H200 SXM",cat:"NVIDIA DC",mem:"HBM3e",bw:4800,cap:141,fp16:989.5,int8:1979,year:2024,note:"Hopper，容量/带宽较H100提升"},
+{name:"NVIDIA GH200 (HBM3e)",cat:"NVIDIA DC",mem:"HBM3e",bw:4900,cap:141,fp16:989.5,int8:1979,year:2024,note:"另有96GB HBM3版~4000GB/s"},
+{name:"NVIDIA H100 SXM",cat:"NVIDIA DC",mem:"HBM3",bw:3350,cap:80,fp16:989.5,int8:1979,year:2022,note:"INT8与FP8同为1979"},
+{name:"NVIDIA H100 PCIe",cat:"NVIDIA DC",mem:"HBM2e",bw:2039,cap:80,fp16:756,int8:1513,year:2022,note:""},
+{name:"NVIDIA A100 80GB SXM",cat:"NVIDIA DC",mem:"HBM2e",bw:2039,cap:80,fp16:312,int8:624,year:2021,note:"无FP8；PCIe版1935GB/s"},
+{name:"NVIDIA A100 40GB",cat:"NVIDIA DC",mem:"HBM2",bw:1555,cap:40,fp16:312,int8:624,year:2020,note:"无FP8"},
+{name:"NVIDIA A30",cat:"NVIDIA DC",mem:"HBM2",bw:933,cap:24,fp16:165,int8:330,year:2021,note:"无FP8"},
+{name:"NVIDIA V100 32GB",cat:"NVIDIA DC",mem:"HBM2",bw:900,cap:32,fp16:125,int8:null,year:2017,note:"无INT8张量、无FP8"},
+{name:"NVIDIA L40S",cat:"NVIDIA DC",mem:"GDDR6",bw:864,cap:48,fp16:366,int8:733,year:2023,note:"INT8/FP8 dense 733"},
+{name:"NVIDIA A40",cat:"NVIDIA DC",mem:"GDDR6",bw:696,cap:48,fp16:150,int8:299,year:2021,note:"无FP8"},
+{name:"NVIDIA A10",cat:"NVIDIA DC",mem:"GDDR6",bw:600,cap:24,fp16:125,int8:250,year:2021,note:"无FP8"},
+{name:"NVIDIA L4",cat:"NVIDIA DC",mem:"GDDR6",bw:300,cap:24,fp16:120,int8:242,year:2023,note:"低功耗推理卡"},
+/* ---------- NVIDIA Consumer / Workstation ---------- */
+{name:"NVIDIA RTX PRO 6000 Blackwell",cat:"NVIDIA 消费/工作站",mem:"GDDR7",bw:1792,cap:96,fp16:250,int8:1000,year:2025,note:"工作站；96GB显存，FP4 dense~2000（近似值）"},
+{name:"NVIDIA RTX 5090",cat:"NVIDIA 消费/工作站",mem:"GDDR7",bw:1792,cap:32,fp16:209.5,int8:838,year:2025,note:"消费旗舰；FP4 dense~1676"},
+{name:"NVIDIA RTX 4090",cat:"NVIDIA 消费/工作站",mem:"GDDR6X",bw:1008,cap:24,fp16:165.2,int8:330,year:2022,note:"FP32累加；本地推理性价比标杆"},
+{name:"NVIDIA RTX 3090 Ti",cat:"NVIDIA 消费/工作站",mem:"GDDR6X",bw:1008,cap:24,fp16:80,int8:320,year:2022,note:"无FP8"},
+{name:"NVIDIA RTX 6000 Ada",cat:"NVIDIA 消费/工作站",mem:"GDDR6",bw:960,cap:48,fp16:182.5,int8:364,year:2022,note:"工作站48GB"},
+{name:"NVIDIA RTX 5080",cat:"NVIDIA 消费/工作站",mem:"GDDR7",bw:960,cap:16,fp16:112.6,int8:450,year:2025,note:""},
+{name:"NVIDIA RTX 3090",cat:"NVIDIA 消费/工作站",mem:"GDDR6X",bw:936,cap:24,fp16:71,int8:284,year:2020,note:"无FP8；24GB热门"},
+{name:"NVIDIA RTX 5070 Ti",cat:"NVIDIA 消费/工作站",mem:"GDDR7",bw:896,cap:16,fp16:88,int8:351,year:2025,note:""},
+{name:"NVIDIA RTX 3080 10GB",cat:"NVIDIA 消费/工作站",mem:"GDDR6X",bw:760,cap:10,fp16:59.5,int8:238,year:2020,note:""},
+{name:"NVIDIA RTX 4080 Super",cat:"NVIDIA 消费/工作站",mem:"GDDR6X",bw:736,cap:16,fp16:104,int8:208,year:2024,note:""},
+{name:"NVIDIA RTX 2080 Ti",cat:"NVIDIA 消费/工作站",mem:"GDDR6",bw:616,cap:11,fp16:56.9,int8:227.7,year:2018,note:"无FP8"},
+{name:"NVIDIA RTX 4070 Ti",cat:"NVIDIA 消费/工作站",mem:"GDDR6X",bw:504,cap:12,fp16:80,int8:160,year:2023,note:""},
+{name:"NVIDIA DGX Spark / GB10",cat:"NVIDIA 消费/工作站",mem:"LPDDR5X 统一",bw:273,cap:128,fp16:null,int8:500,year:2025,note:"统一内存；FP4 1 PFLOP(稀疏)。台式AI开发机"},
+{name:"NVIDIA Jetson AGX Orin 64GB",cat:"NVIDIA 消费/工作站",mem:"LPDDR5 统一",bw:204.8,cap:64,fp16:null,int8:138,year:2022,note:"边缘；275 INT8 TOPS(稀疏)→~138 dense"},
+/* ---------- AMD Instinct ---------- */
+{name:"AMD MI355X",cat:"AMD",mem:"HBM3e",bw:8000,cap:288,fp16:5000,int8:10100,year:2025,note:"CDNA4；FP4/FP6 dense 20.1 PFLOPS"},
+{name:"AMD MI325X",cat:"AMD",mem:"HBM3e",bw:6000,cap:256,fp16:1307,int8:2615,year:2024,note:"CDNA3"},
+{name:"AMD MI300X",cat:"AMD",mem:"HBM3",bw:5300,cap:192,fp16:1307,int8:2615,year:2023,note:"CDNA3；FP8与INT8同2615"},
+{name:"AMD MI300A (APU)",cat:"AMD",mem:"HBM3",bw:5300,cap:128,fp16:981,int8:1961,year:2023,note:"CPU+GPU APU"},
+{name:"AMD MI250X",cat:"AMD",mem:"HBM2e",bw:3277,cap:128,fp16:383,int8:383,year:2021,note:"CDNA2双die；无FP8"},
+{name:"AMD MI210",cat:"AMD",mem:"HBM2e",bw:1638,cap:64,fp16:181,int8:181,year:2022,note:"无FP8"},
+{name:"AMD MI100",cat:"AMD",mem:"HBM2",bw:1229,cap:32,fp16:184.6,int8:184.6,year:2020,note:""},
+/* ---------- AMD Radeon / APU ---------- */
+{name:"AMD Radeon RX 7900 XTX",cat:"AMD",mem:"GDDR6",bw:960,cap:24,fp16:123,int8:123,year:2022,note:"RDNA3；无原生FP8"},
+{name:"AMD Radeon RX 7900 XT",cat:"AMD",mem:"GDDR6",bw:800,cap:20,fp16:103,int8:103,year:2022,note:"RDNA3"},
+{name:"AMD Radeon RX 9070 XT",cat:"AMD",mem:"GDDR6",bw:640,cap:16,fp16:97.3,int8:389,year:2025,note:"RDNA4；宣传1557TOPS=INT4+稀疏"},
+{name:"AMD Radeon RX 6900 XT",cat:"AMD",mem:"GDDR6",bw:512,cap:16,fp16:46,int8:46,year:2020,note:"RDNA2无矩阵核"},
+{name:"AMD Ryzen AI Max+ 395 (Strix Halo)",cat:"AMD",mem:"LPDDR5X 统一",bw:256,cap:128,fp16:59,int8:50,year:2025,note:"统一内存，实测~210；NPU 50 TOPS。本地LLM热门"},
+/* ---------- Intel ---------- */
+{name:"Intel Gaudi 3",cat:"Intel",mem:"HBM2e",bw:3700,cap:128,fp16:1835,int8:1678,year:2024,note:"BF16≈FP8≈1.8PFLOPS"},
+{name:"Intel Gaudi 2",cat:"Intel",mem:"HBM2e",bw:2450,cap:96,fp16:432,int8:865,year:2022,note:"FP8>0.8PFLOPS"},
+{name:"Intel Data Center GPU Max 1550",cat:"Intel",mem:"HBM2e",bw:3277,cap:128,fp16:419,int8:839,year:2023,note:"Ponte Vecchio；XMX矩阵值"},
+{name:"Intel Xeon Max 9480 (CPU+HBM)",cat:"Intel",mem:"HBM2e",bw:1230,cap:64,fp16:null,int8:null,year:2023,note:"唯一HBM级CPU；算力为AMX"},
+{name:"Intel Arc A770",cat:"Intel",mem:"GDDR6",bw:560,cap:16,fp16:158,int8:315,year:2022,note:"XMX矩阵值"},
+{name:"Intel Arc B580",cat:"Intel",mem:"GDDR6",bw:456,cap:12,fp16:120,int8:233,year:2024,note:"Battlemage；XMX矩阵值"},
+/* ---------- Apple Silicon ---------- */
+{name:"Apple M5 Max (40-core GPU)",cat:"Apple",mem:"LPDDR5X 统一",bw:614,cap:128,fp16:null,int8:null,year:2026,note:"2026-03发布；满血版，数值待官方核实"},
+{name:"Apple M3 Ultra",cat:"Apple",mem:"LPDDR5 统一",bw:819,cap:512,fp16:37,int8:null,year:2025,note:"Mac Studio 2025；最高512GB统一内存——本地巨型模型首选"},
+{name:"Apple M2 Ultra",cat:"Apple",mem:"LPDDR5 统一",bw:819,cap:192,fp16:27,int8:null,year:2023,note:"双M2 Max"},
+{name:"Apple M1 Ultra",cat:"Apple",mem:"LPDDR5 统一",bw:819,cap:128,fp16:21,int8:null,year:2022,note:"双M1 Max（UltraFusion）"},
+{name:"Apple M4 Max (40-core GPU)",cat:"Apple",mem:"LPDDR5X 统一",bw:546,cap:128,fp16:18,int8:null,year:2024,note:"满血版546；低配14核版410"},
+{name:"Apple M5 Max (32-core GPU)",cat:"Apple",mem:"LPDDR5X 统一",bw:460,cap:128,fp16:null,int8:null,year:2026,note:"低配bin，待核实"},
+{name:"Apple M3 Max (40-core GPU)",cat:"Apple",mem:"LPDDR5 统一",bw:410,cap:128,fp16:18,int8:null,year:2023,note:"满血版；30核版仅300"},
+{name:"Apple M1 Max",cat:"Apple",mem:"LPDDR5 统一",bw:410,cap:64,fp16:10.4,int8:null,year:2021,note:""},
+{name:"Apple M2 Max",cat:"Apple",mem:"LPDDR5 统一",bw:410,cap:96,fp16:13.6,int8:null,year:2023,note:""},
+{name:"Apple M5 Pro",cat:"Apple",mem:"LPDDR5X 统一",bw:307,cap:64,fp16:null,int8:null,year:2026,note:"2026-03发布，待核实"},
+{name:"Apple M3 Max (30-core GPU)",cat:"Apple",mem:"LPDDR5 统一",bw:300,cap:96,fp16:14,int8:null,year:2023,note:"低配bin带宽降至300"},
+{name:"Apple M4 Pro",cat:"Apple",mem:"LPDDR5X 统一",bw:273,cap:64,fp16:9,int8:null,year:2024,note:""},
+{name:"Apple M1 Pro / M2 Pro",cat:"Apple",mem:"LPDDR5 统一",bw:204.8,cap:32,fp16:6.8,int8:null,year:2021,note:""},
+{name:"Apple M5",cat:"Apple",mem:"LPDDR5X 统一",bw:153.6,cap:32,fp16:null,int8:null,year:2025,note:"2025-10；AI算力约4×M4"},
+{name:"Apple M3 Pro",cat:"Apple",mem:"LPDDR5 统一",bw:153.6,cap:36,fp16:5,int8:null,year:2023,note:"较M2 Pro倒退-25%"},
+{name:"Apple M4",cat:"Apple",mem:"LPDDR5X 统一",bw:120,cap:32,fp16:4.3,int8:null,year:2024,note:""},
+{name:"Apple M2 / M3",cat:"Apple",mem:"LPDDR5 统一",bw:102.4,cap:24,fp16:3.6,int8:null,year:2022,note:""},
+{name:"Apple M1",cat:"Apple",mem:"LPDDR4X 统一",bw:68.25,cap:16,fp16:2.6,int8:null,year:2020,note:""},
+/* ---------- CPU 平台 ---------- */
+{name:"NVIDIA Grace CPU Superchip (144核)",cat:"CPU",mem:"LPDDR5X",bw:1000,cap:960,fp16:null,int8:null,year:2023,note:"双die；单die~500GB/s"},
+{name:"Intel Xeon 6 Granite Rapids (MRDIMM)",cat:"CPU",mem:"MRDIMM-8800",bw:844,cap:null,fp16:null,int8:null,year:2024,note:"12通道；DDR5-6400时~614"},
+{name:"AMD EPYC Turin (Zen5)",cat:"CPU",mem:"DDR5-6000",bw:576,cap:null,fp16:null,int8:null,year:2024,note:"12通道；6400时~614"},
+{name:"NVIDIA Grace (单die / GH200)",cat:"CPU",mem:"LPDDR5X",bw:500,cap:480,fp16:null,int8:null,year:2023,note:""},
+{name:"AMD EPYC Genoa/Bergamo",cat:"CPU",mem:"DDR5-4800",bw:460,cap:null,fp16:null,int8:null,year:2022,note:"12通道"},
+{name:"AMD Threadripper PRO 7000WX",cat:"CPU",mem:"DDR5-5200",bw:333,cap:null,fp16:null,int8:null,year:2023,note:"8通道"},
+{name:"Intel Xeon Sapphire/Emerald Rapids",cat:"CPU",mem:"DDR5-4800",bw:307,cap:null,fp16:null,int8:null,year:2023,note:"8通道；5600时~358"},
+{name:"桌面双通道 DDR5-6000 (消费级)",cat:"CPU",mem:"DDR5-6000",bw:96,cap:null,fp16:null,int8:null,year:2023,note:"Ryzen7000/9000、Core酷睿"},
+];
+DEVICES.push(
+/* ---------- 手机 / 移动 SoC（带宽多为按 LPDDR 代数×位宽推算，标 est） ---------- */
+{name:"iPhone 17 Pro (A19 Pro)",cat:"手机/移动",mem:"LPDDR5X-9600",bw:76.8,cap:12,fp16:null,int8:null,year:2025,note:"64-bit 总线；NPU含神经加速器(~4×A18 Pro)"},
+{name:"iPhone 17 (A19)",cat:"手机/移动",mem:"LPDDR5X-8533",bw:68.3,cap:8,fp16:null,int8:null,year:2025,note:""},
+{name:"iPhone 16 Pro (A18 Pro)",cat:"手机/移动",mem:"LPDDR5X-8533",bw:60,est:true,cap:8,fp16:null,int8:35,year:2024,note:"各源60–68差异；NPU 35 TOPS"},
+{name:"iPhone 16 (A18)",cat:"手机/移动",mem:"LPDDR5",bw:58,est:true,cap:8,fp16:null,int8:35,year:2024,note:"非Pro用LPDDR5，低于A18 Pro"},
+{name:"iPhone 15 Pro (A17 Pro)",cat:"手机/移动",mem:"LPDDR5-6400",bw:51.2,cap:8,fp16:null,int8:35,year:2023,note:"官方确认 51.2"},
+{name:"Galaxy S24 Ultra (8 Gen 3)",cat:"手机/移动",mem:"LPDDR5X-10680",bw:85.4,cap:12,fp16:null,int8:45,year:2023,note:"手机端带宽天花板梯队"},
+{name:"Galaxy Z Fold 6 (8 Gen 3)",cat:"手机/移动",mem:"LPDDR5X-10680",bw:85.4,cap:12,fp16:null,int8:45,year:2024,note:""},
+{name:"小米/安卓旗舰 (8 Elite Gen 5)",cat:"手机/移动",mem:"LPDDR5X ~10.7Gbps",bw:85,est:true,cap:24,fp16:null,int8:null,year:2025,note:"SM8850；2025末旗舰（无“8 Elite Gen 2”此命名）"},
+{name:"Galaxy S25 Ultra (8 Elite)",cat:"手机/移动",mem:"LPDDR5X 9.6Gbps",bw:76.8,cap:12,fp16:null,int8:45,year:2025,note:"Snapdragon 8 Elite for Galaxy"},
+{name:"Galaxy Z Fold 7 (8 Elite)",cat:"手机/移动",mem:"LPDDR5X 9.6Gbps",bw:76.8,est:true,cap:16,fp16:null,int8:45,year:2025,note:"1TB版16GB RAM；8 Elite for Galaxy"},
+{name:"Snapdragon 8 Gen 2 (S23)",cat:"手机/移动",mem:"LPDDR5X-8533",bw:68.3,cap:16,fp16:null,int8:null,year:2022,note:""},
+{name:"MediaTek Dimensity 9400",cat:"手机/移动",mem:"LPDDR5X-10667",bw:85.3,est:true,cap:24,fp16:null,int8:null,year:2024,note:"NPU 890"},
+{name:"MediaTek Dimensity 9300",cat:"手机/移动",mem:"LPDDR5T-9600",bw:76.8,est:true,cap:24,fp16:null,int8:null,year:2023,note:"独家 LPDDR5T"},
+{name:"Pixel 10 (Tensor G5)",cat:"手机/移动",mem:"LPDDR5X",bw:72,est:true,cap:16,fp16:null,int8:null,year:2025,note:"4代TPU；带宽~68–77估算"},
+{name:"Pixel 9 (Tensor G4)",cat:"手机/移动",mem:"LPDDR5X-4266",bw:68.2,cap:16,fp16:null,int8:null,year:2024,note:""},
+{name:"Pixel 8 (Tensor G3)",cat:"手机/移动",mem:"LPDDR5X-4266",bw:68.2,cap:12,fp16:null,int8:null,year:2023,note:""},
+{name:"华为 Mate 70 (Kirin 9020)",cat:"手机/移动",mem:"LPDDR5X-4266",bw:68.2,cap:12,fp16:null,int8:null,year:2024,note:"达芬奇 NPU"},
+{name:"华为 Pura 70 (Kirin 9010)",cat:"手机/移动",mem:"LPDDR5X-4266",bw:68.2,cap:12,fp16:null,int8:null,year:2024,note:"达芬奇 NPU"},
+/* ---------- AI 加速器 / TPU / 国产 ---------- */
+{name:"Google TPU v7 Ironwood",cat:"AI加速器/TPU",mem:"HBM3e",bw:7370,cap:192,fp16:2307,int8:null,year:2025,note:"FP8 4614 TFLOPS；双chiplet，9216/pod"},
+{name:"Google TPU v5p",cat:"AI加速器/TPU",mem:"HBM2e",bw:2765,cap:95,fp16:459,int8:null,year:2023,note:"FP8 459；GiB/s换算"},
+{name:"Google TPU v6e Trillium",cat:"AI加速器/TPU",mem:"HBM",bw:1759,cap:32,fp16:918,int8:1836,year:2024,note:""},
+{name:"Google TPU v4",cat:"AI加速器/TPU",mem:"HBM2",bw:1200,cap:32,fp16:275,int8:275,year:2021,note:""},
+{name:"Google TPU v3",cat:"AI加速器/TPU",mem:"HBM2",bw:900,cap:32,fp16:123,int8:null,year:2018,note:""},
+{name:"Google TPU v5e",cat:"AI加速器/TPU",mem:"HBM2e",bw:819,cap:16,fp16:197,int8:393,year:2023,note:"推理性价比"},
+{name:"华为昇腾 Ascend 910C",cat:"AI加速器/TPU",mem:"HBM3",bw:3200,est:true,cap:128,fp16:780,int8:1600,year:2025,note:"⚠️非官方(SemiAnalysis)；双die"},
+{name:"华为昇腾 Ascend 910B",cat:"AI加速器/TPU",mem:"HBM2e",bw:1600,est:true,cap:64,fp16:320,int8:640,year:2023,note:"⚠️非官方，各源差异大"},
+{name:"AWS Trainium2",cat:"AI加速器/TPU",mem:"HBM3",bw:3000,cap:96,fp16:667,int8:null,year:2024,note:"FP8 dense ~1.3 PFLOPS"},
+{name:"AWS Inferentia2",cat:"AI加速器/TPU",mem:"HBM2e",bw:820,cap:32,fp16:190,int8:380,year:2023,note:"INT8为估算"},
+{name:"Tenstorrent Blackhole p150",cat:"AI加速器/TPU",mem:"GDDR6",bw:512,cap:32,fp16:372,int8:null,year:2025,note:"FP8 745；GDDR6"},
+{name:"Tenstorrent Wormhole n300",cat:"AI加速器/TPU",mem:"GDDR6",bw:576,cap:24,fp16:131,int8:null,year:2024,note:"FP8 466；双ASIC"},
+{name:"Groq LPU (GroqChip)",cat:"AI加速器/TPU",mem:"片上SRAM",bw:80000,sram:true,cap:0.23,fp16:188,int8:750,year:2021,note:"230MB SRAM @ ~80TB/s；需多芯片拼大模型"},
+{name:"Cerebras WSE-3",cat:"AI加速器/TPU",mem:"晶圆级SRAM",bw:21000000,sram:true,cap:44,fp16:null,int8:null,year:2024,note:"21 PB/s 片上聚合；~125 PFLOPS整片，非按芯片可比"},
+);
+
+/* ===== rendering ===== */
+const fmt = n => n==null ? '<span class="dash">—</span>' : (Number.isInteger(n)?n.toLocaleString():n.toLocaleString(undefined,{maximumFractionDigits:1}));
+const tierOf = bw => bw>=4000?'S':bw>=2000?'A':bw>=900?'B':bw>=400?'C':bw>=150?'D':'E';
+
+const cats = [...new Set(DEVICES.map(d=>d.cat))];
+let activeCats = new Set(cats);
+let sortKey='bw', sortDir=-1, q='';
+
+/* filter chips */
+const filters = document.getElementById('filters');
+const allChip = document.createElement('div'); allChip.className='chip active'; allChip.textContent='全部';
+allChip.onclick=()=>{activeCats=new Set(cats);[...filters.children].forEach((c,i)=>c.classList.toggle('active',true));render();};
+filters.appendChild(allChip);
+cats.forEach(c=>{const el=document.createElement('div');el.className='chip active';el.textContent=c;
+  el.onclick=()=>{el.classList.toggle('active');if(el.classList.contains('active'))activeCats.add(c);else activeCats.delete(c);allChip.classList.toggle('active',activeCats.size===cats.length);render();};
+  filters.appendChild(el);});
+
+document.getElementById('search').oninput=e=>{q=e.target.value.toLowerCase();render();};
+document.querySelectorAll('#tbl thead th[data-k]').forEach(th=>{th.onclick=()=>{const k=th.dataset.k;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=(k==='name'||k==='cat'||k==='mem')?1:-1;}render();};});
+
+function filtered(){
+  return DEVICES.filter(d=>activeCats.has(d.cat) && d.name.toLowerCase().includes(q))
+    .sort((a,b)=>{let x=a[sortKey],y=b[sortKey];
+      if(x==null)x=-1; if(y==null)y=-1;
+      if(typeof x==='string')return x.localeCompare(y)*sortDir;
+      return (x-y)*sortDir;});
+}
+
+function render(){
+  const rows=filtered();
+  const maxBw=Math.max(...DEVICES.filter(d=>!d.sram).map(d=>d.bw)); // exclude SRAM outliers from scale
+  const tb=document.getElementById('tbody');
+  tb.innerHTML=rows.map(d=>{
+    const w=Math.min(120,Math.max(4,Math.round(d.bw/maxBw*120)));
+    const bwTxt=`${fmt(d.bw)}${d.est?'<span class="est" title="按LPDDR代数×位宽推算">≈</span>':''}${d.sram?'<span class="est" title="片上SRAM，非HBM显存带宽">*</span>':''}`;
+    return `<tr>
+      <td class="l"><span class="tier ${tierOf(d.bw)}">${tierOf(d.bw)}</span> <span class="dev">${d.name}</span></td>
+      <td class="l"><span class="tag">${d.cat}</span></td>
+      <td><b>${bwTxt}</b><span class="bwbar" style="width:${w}px"></span></td>
+      <td>${d.cap==null?'<span class="dash">—</span>':fmt(d.cap)}</td>
+      <td class="l">${d.mem}</td>
+      <td>${fmt(d.fp16)}</td>
+      <td>${fmt(d.int8)}</td>
+      <td>${d.year}</td>
+      <td class="l" style="color:var(--muted);font-size:12px">${d.note||''}</td>
+    </tr>`;}).join('');
+}
+
+/* ladder */
+const ladderCtrl=document.getElementById('ladderCtrl');
+let ladderCat='全部';
+['全部',...cats].forEach(c=>{const el=document.createElement('div');el.className='chip'+(c==='全部'?' active':'');el.textContent=c;
+  el.onclick=()=>{ladderCat=c;[...ladderCtrl.children].forEach(x=>x.classList.remove('active'));el.classList.add('active');renderLadder();};
+  ladderCtrl.appendChild(el);});
+function renderLadder(){
+  const list=DEVICES.filter(d=>!d.sram&&(ladderCat==='全部'||d.cat===ladderCat)).sort((a,b)=>b.bw-a.bw).slice(0,45);
+  const max=Math.max(...list.map(d=>d.bw));
+  document.getElementById('ladder').innerHTML=list.map(d=>
+    `<div class="lrow"><div class="ln" title="${d.name}">${d.name}</div><div><div class="lb" style="width:${Math.max(1,d.bw/max*100)}%"></div></div><div class="lv">${fmt(d.bw)}</div></div>`).join('');
+}
+
+/* calculator */
+const cDev=document.getElementById('cDev');
+DEVICES.slice().sort((a,b)=>b.bw-a.bw).forEach((d,i)=>{const o=document.createElement('option');o.value=DEVICES.indexOf(d);o.textContent=`${d.name} — ${d.bw}${d.est?'≈':''} GB/s`;cDev.appendChild(o);});
+function calc(){
+  const d=DEVICES[+cDev.value];
+  const P=parseFloat(document.getElementById('cParams').value)||0;
+  const bpp=parseFloat(document.getElementById('cQuant').value);
+  const eff=parseFloat(document.getElementById('cEff').value)||0.7;
+  const modelGB=P*bpp;
+  const decTheo=d.bw/modelGB, decReal=decTheo*eff;
+  const fitsClass = (d.cap!=null) ? (modelGB < d.cap*0.85 ? '' : (modelGB<d.cap?'warn':'bad')) : '';
+  let prefill = d.fp16 ? (d.fp16*1e12/(2*P*1e9)) : null; // tok/s at FP16 compute
+  document.getElementById('cResult').innerHTML=`
+    <div class="metric"><div class="v">${decReal.toFixed(1)}</div><div class="k">解码速度 tok/s（实测估计）</div><div class="s">理论上限 ${decTheo.toFixed(1)} × 效率 ${eff}</div></div>
+    <div class="metric"><div class="v ${fitsClass}">${modelGB.toFixed(1)} GB</div><div class="k">模型占用显存</div><div class="s">${P}B × ${bpp} B/参数（未计KV cache）</div></div>
+    <div class="metric"><div class="v">${prefill?Math.round(prefill).toLocaleString():'—'}</div><div class="k">Prefill tok/s（算力上限）</div><div class="s">${d.fp16?d.fp16+' TFLOPS FP16':'无FP16算力数据'}</div></div>
+    <div class="metric"><div class="v">${d.cap!=null?d.cap+' GB':'—'}</div><div class="k">设备显存/统一内存</div><div class="s">${d.mem}</div></div>`;
+  const fit=document.getElementById('cFit');
+  if(d.sram){fit.innerHTML=`⚠️ <b>${d.name} 为片上 SRAM 架构</b>：${d.bw.toLocaleString()} GB/s 是片上聚合带宽，并非可直接套公式的显存带宽。单芯片容量极小（${d.cap}GB），通常需多芯片/整片拼接，实际 tok/s 远低于此理论上限。`;}
+  else if(d.cap==null){fit.innerHTML='ℹ️ 该设备（CPU平台）容量取决于装机内存，未列出。';}
+  else if(modelGB>d.cap){fit.innerHTML=`❌ <b>放不下</b>：模型 ${modelGB.toFixed(1)}GB > 设备 ${d.cap}GB。需更高量化、更小模型或多卡。`;}
+  else if(modelGB>d.cap*0.85){fit.innerHTML=`⚠️ <b>勉强放下</b>：模型 ${modelGB.toFixed(1)}GB 接近 ${d.cap}GB 上限，留给 KV cache/激活的空间很小。`;}
+  else{fit.innerHTML=`✅ 可装载：模型 ${modelGB.toFixed(1)}GB，设备 ${d.cap}GB，余量充足。`;}
+}
+['cDev','cParams','cQuant','cEff'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
+
+render();renderLadder();calc();
+</script>
+</body>
+</html>
